@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>dsh-reader</title>
+    <style>
+      /* Standalone shell backdrop. Inside dsh the reader floats over the
+         shell's own UI and gets a dim scrim for free (`.overlay` paints
+         rgba(12,12,16,0.45)); standing alone the page body is the browser's
+         default white, which made the panel look bare. Paint the same mood
+         here: a quiet, slightly gradient backdrop in light, near-black in
+         dark. The reader toggles body[data-ds-dark-theme] itself
+         (src/client/theme.ts), and the first paint happens before JS because
+         the media query below mirrors the `auto` default. */
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: #e8e9ee;
+        background-image: radial-gradient(1200px 800px at 20% -10%, #f4f5f9 0%, rgba(244, 245, 249, 0) 60%),
+          radial-gradient(1000px 700px at 110% 110%, #dfe3ee 0%, rgba(223, 227, 238, 0) 55%);
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #101116;
+          background-image: radial-gradient(1200px 800px at 20% -10%, #181a22 0%, rgba(24, 26, 34, 0) 60%),
+            radial-gradient(1000px 700px at 110% 110%, #14161d 0%, rgba(20, 22, 29, 0) 55%);
+        }
+      }
+      /* Once the reader's own theme sync has run it owns the attribute; honour
+         an explicit light/dark choice over the media query above. */
+      body[data-ds-dark-theme] {
+        background: #101116;
+        background-image: radial-gradient(1200px 800px at 20% -10%, #181a22 0%, rgba(24, 26, 34, 0) 60%),
+          radial-gradient(1000px 700px at 110% 110%, #14161d 0%, rgba(20, 22, 29, 0) 55%);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="boot"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

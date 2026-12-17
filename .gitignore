@@ -1,0 +1,4 @@
+node_modules/
+lib-gen/
+*.tsbuildinfo
+.rebuild.lock

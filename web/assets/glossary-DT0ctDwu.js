@@ -1,0 +1,3 @@
+function e(e){return e.trim().toLowerCase().replace(/\s+/g,` `)}function t(e,t){return e.includes(t)}function n(n,r){let i=e(r);if(i===``)return[];let a=[],o=new Set,s=e=>{o.has(e.term)||(o.add(e.term),a.push(e))};for(let t of n)e(t.term)===i&&s(t);for(let r of n){let n=e(r.term);(t(i,n)||t(n,i))&&s(r)}return a}function r(e,t=`术语表`){let n=[];n.push(`# ${t}`),n.push(``),n.push(`共 ${e.length} 条术语。`),n.push(``);let r=[...e].sort((e,t)=>e.term.localeCompare(t.term,`zh`));if(r.length>0){n.push(`| 术语 | 定义 | 别名 |`),n.push(`| --- | --- | --- |`);for(let e of r){let t=(e.aliases??[]).join(`，`),r=e.definition.replace(/\|/g,`\\|`).replace(/\r?\n/g,` `);n.push(`| ${e.term.replace(/\|/g,`\\|`)} | ${r} | ${t} |`)}n.push(``)}return n.join(`
+`).trimEnd()+`
+`}export{e as n,r,n as t};

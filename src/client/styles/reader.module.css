@@ -1,0 +1,4399 @@
+/* dsh-reader styles. The shell owns the dark marker via body[data-ds-dark-theme];
+   every color below is given both light and dark declarations so the reader
+   tracks the shell theme through CSS only. */
+
+/* ── sidebar entry ─────────────────────────────────────────────────────── */
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  text-align: left;
+}
+
+.entry:hover {
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.entry[data-active='true'] {
+  background: rgba(128, 128, 128, 0.2);
+}
+
+.entryIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+.entryLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── floating reader view ──────────────────────────────────────────────── */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  /* The panel fills the viewport minus this gutter on EVERY device. Sizing it
+     with min(1500px, 98vw) x min(96vh, 1080px) (the old rule) meant the panel
+     only filled small viewports: CSS pixels shrink as the display scaling
+     grows, so the same hard caps that fit a 125%-scaled screen left a 100% or
+     high-resolution screen with a panel occupying less than half of it. */
+  box-sizing: border-box;
+  padding: 16px;
+  background: rgba(12, 12, 16, 0.45);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  /* A hairline border gives the panel a defined edge on light backdrops (the
+     standalone page paints its own light gradient; inside dsh the scrim is
+     dark). Without it the white panel bled into a light page and looked
+     borderless/"bare". */
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
+  background: #ffffff;
+  color: #1a1a1a;
+}
+
+body[data-ds-dark-theme] .panel {
+  background: #191a1f;
+  color: #dcdce0;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.22);
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+
+.subtitle {
+  font-size: 12px;
+  opacity: 0.6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1 1 auto;
+}
+
+.closeBtn {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.closeBtn:hover {
+  background: rgba(128, 128, 128, 0.18);
+}
+
+.treeToggleBtn {
+  flex: 0 0 auto;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 4px 10px;
+}
+
+.treeToggleBtn:hover {
+  background: rgba(128, 128, 128, 0.18);
+}
+
+.treeToggleBtn:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* ── build alignment (the 「对齐产物」 header button) ────────────────────────
+   The header button states the verdict, so the stale case has to be visible at
+   a glance without reading the label: amber = something is behind, red = the
+   last run failed. Both keep the pill shape of the sibling buttons so the row
+   still reads as one control strip. */
+.rebuildStale {
+  border-color: rgba(210, 150, 60, 0.75);
+  background: rgba(210, 150, 60, 0.22);
+  color: #8a5b12;
+}
+
+[data-ds-dark-theme] .rebuildStale {
+  color: #f0c479;
+}
+
+.rebuildFailed {
+  border-color: rgba(214, 82, 82, 0.75);
+  background: rgba(214, 82, 82, 0.18);
+  color: #9c2b2b;
+}
+
+[data-ds-dark-theme] .rebuildFailed {
+  color: #ff9d9d;
+}
+
+/* Bottom-left, away from the suggestion strip (bottom-right). Absolute so a
+   long build log never reflows the header while a paper is open. */
+.rebuildNote {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: min(520px, calc(100% - 32px));
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(28, 32, 40, 0.96);
+  color: #e8ecf2;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  font-size: 12px;
+}
+
+.rebuildNoteText {
+  line-height: 1.5;
+}
+
+.rebuildNoteToggle {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  color: #9dc3ff;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0;
+}
+
+.rebuildLog {
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.4);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* ── library tree ──────────────────────────────────────────────────────── */
+
+.tree {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 560px;
+  overflow: auto;
+  border-right: 1px solid rgba(128, 128, 128, 0.22);
+  padding: 8px 6px;
+}
+
+.treeRail {
+  flex: 0 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid rgba(128, 128, 128, 0.22);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.treeRail:hover {
+  background: rgba(90, 130, 230, 0.25);
+}
+
+.treeRailLabel {
+  font-size: 12px;
+  letter-spacing: 2px;
+  writing-mode: vertical-rl;
+  opacity: 0.85;
+}
+
+.treeResizer {
+  flex: 0 0 6px;
+  cursor: col-resize;
+  background: transparent;
+  transition: background 0.15s;
+}
+
+.treeResizer:hover {
+  background: rgba(90, 130, 230, 0.4);
+}
+
+.treeRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  text-align: left;
+}
+
+.treeRow:hover {
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.treeRowSelected {
+  background: rgba(80, 120, 220, 0.22);
+}
+
+body[data-ds-dark-theme] .treeRowSelected {
+  background: rgba(90, 130, 230, 0.28);
+}
+
+.treeCaret {
+  width: 12px;
+  flex: 0 0 auto;
+  opacity: 0.7;
+  font-size: 10px;
+}
+
+.treeName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1 1 auto;
+}
+
+/* Reading-progress badges inside a file row (unread shows none). */
+.treeBadgeReading {
+  flex: 0 0 auto;
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 8px;
+  background: rgba(90, 130, 230, 0.18);
+  color: #3b6fd4;
+  white-space: nowrap;
+}
+
+[data-ds-dark-theme] .treeBadgeReading {
+  color: #84a9f0;
+}
+
+.treeBadgeDone {
+  flex: 0 0 auto;
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 8px;
+  background: rgba(70, 160, 90, 0.16);
+  color: #3a8a54;
+  white-space: nowrap;
+}
+
+[data-ds-dark-theme] .treeBadgeDone {
+  color: #7fc79a;
+}
+
+.treeBadgeStar {
+  flex: 0 0 auto;
+  font-size: 11px;
+  line-height: 1;
+  color: #c9980f;
+}
+
+[data-ds-dark-theme] .treeBadgeStar {
+  color: #e0b53a;
+}
+
+.treeNote {
+  opacity: 0.55;
+}
+
+.treeEmpty {
+  padding: 10px 8px;
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+/* ── library tree row operations ───────────────────────────────────────── */
+
+.treeRowWrap {
+  position: relative;
+}
+
+.treeRowLine {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 4px;
+}
+
+.treeRowLine .treeRow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.treeRowMenuBtn {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  text-align: center;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.55;
+}
+
+.treeRowMenuBtn:hover {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.18);
+}
+
+.treeMenu {
+  position: absolute;
+  left: 18px;
+  top: 100%;
+  z-index: 30;
+  min-width: 150px;
+  margin-top: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1c1c1e;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+body[data-ds-dark-theme] .treeMenu {
+  background: #232329;
+  color: #e6e6e6;
+}
+
+.treeMenuHeader {
+  padding: 4px 10px 6px;
+  font-size: 11px;
+  opacity: 0.6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.18);
+  margin-bottom: 4px;
+}
+
+.treeMenuItem {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-size: 12.5px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.treeMenuItem:hover {
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.treeMenuDanger {
+  color: #d05050;
+}
+
+body[data-ds-dark-theme] .treeMenuDanger {
+  color: #ef8a8a;
+}
+
+.treeMenuError {
+  padding: 6px 10px;
+  font-size: 11.5px;
+  color: #d05050;
+  max-width: 220px;
+  overflow-wrap: break-word;
+}
+
+body[data-ds-dark-theme] .treeMenuError {
+  color: #ef8a8a;
+}
+
+.treeMenuNote {
+  padding: 6px 10px;
+  font-size: 11.5px;
+  color: #2f8f5b;
+  max-width: 220px;
+  overflow-wrap: break-word;
+}
+
+body[data-ds-dark-theme] .treeMenuNote {
+  color: #6cc79a;
+}
+
+/* ── move/copy target picker ────────────────────────────────────────────── */
+
+.targetOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 10, 12, 0.4);
+}
+
+.targetBox {
+  width: min(420px, 92vw);
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1c1c1e;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+body[data-ds-dark-theme] .targetBox {
+  background: #232329;
+  color: #e6e6e6;
+}
+
+.targetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.18);
+}
+
+.targetClose {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.targetClose:hover {
+  background: rgba(128, 128, 128, 0.16);
+}
+
+.targetPicks {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 8px 6px;
+}
+
+.targetDirRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.targetDirBtn {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 12.5px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.targetDirBtn:hover {
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.targetDirBtnRoot {
+  font-weight: 600;
+}
+
+.targetPickBtn {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  background: rgba(80, 120, 220, 0.16);
+  color: inherit;
+}
+
+.targetPickBtn:hover {
+  background: rgba(80, 120, 220, 0.32);
+}
+
+/* ── pdf stage ─────────────────────────────────────────────────────────── */
+
+.stage {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.stageBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.18);
+  font-size: 12px;
+}
+
+.pageBtn {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.pageBtn:hover {
+  background: rgba(128, 128, 128, 0.18);
+}
+
+.pageBtnActive {
+  background: rgba(90, 130, 230, 0.35);
+}
+
+.stageSpacer {
+  flex: 1 1 auto;
+}
+
+.zoomValue {
+  min-width: 46px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.stageBody {
+  flex: 1 1 auto;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+  gap: 14px;
+  background: rgba(120, 120, 130, 0.08);
+  position: relative;
+}
+
+.pageSlot {
+  position: relative;
+  flex: 0 0 auto;
+  /* Off-screen pages must cost the compositor nothing. Without this every
+     painted page keeps participating in layout and paint even while it sits
+     hundreds of pixels (or entire screens) outside the scrollport — on a
+     10-page paper that took scrolling to the end from instantaneous to tens of
+     seconds, because the browser was rasterizing every page on every scroll
+     frame. The slot's own inline width/height are set from the measured PDF
+     viewport, so contain-intrinsic-size only has to cover the pre-measure
+     frame (the 0.75 ratio matches a typical A4/Letter portrait page). */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px auto 800px;
+}
+
+.stageCanvas {
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
+  background: #ffffff;
+  /* Never CSS-shrink the canvas: the text layer is sized in the same px space
+     and a scaled-down canvas would drift apart from it (looks like ghosting). */
+  max-width: none;
+}
+
+.stageEmpty {
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+  opacity: 0.65;
+  font-size: 13px;
+}
+
+/* ── page wrapper + text layer ─────────────────────────────────────────── */
+
+.pageWrap {
+  position: relative;
+  /* Isolate each page's layout/paint so a canvas resize on one page cannot
+     invalidate its siblings. */
+  contain: layout paint style;
+}
+
+.textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 1;
+  line-height: 1;
+  text-align: initial;
+  transform-origin: 0 0;
+  cursor: text;
+  /* Never let the browser auto-adjust the text spans' size — otherwise the
+     selection layer drifts from the canvas paint and leaves a visible ghost. */
+  -webkit-text-size-adjust: none;
+  -moz-text-size-adjust: none;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  caret-color: CanvasText;
+  z-index: 0;
+}
+
+.textLayer :is(span, br) {
+  color: transparent !important;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+.textLayer br::selection {
+  background: transparent;
+}
+
+.textLayer ::selection,
+.textLayer span::selection {
+  background: rgba(90, 140, 255, 0.45);
+  /* Keep the selected glyphs invisible: the browser's default selection
+     color would otherwise paint a second copy of the text over the canvas
+     (the "ghosting" seen on selection). */
+  color: transparent;
+}
+
+/* ── optimistic highlight overlay ──────────────────────────────────────── */
+
+.highlightLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hlOverlay {
+  position: absolute;
+  mix-blend-mode: multiply;
+  opacity: 0.45;
+  border-radius: 2px;
+}
+
+.hlUnderline {
+  position: absolute;
+  border-bottom: 2px solid #ef5350;
+}
+
+/* ── comment pin layer ─────────────────────────────────────────────────── */
+
+.annoLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.annoPin {
+  position: absolute;
+  pointer-events: auto;
+  width: 16px;
+  height: 16px;
+  transform: translate(4px, -12px);
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #ffb74d;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  padding: 0;
+}
+
+.annoPin:hover {
+  transform: translate(4px, -12px) scale(1.2);
+  background: #ffa726;
+}
+
+body[data-ds-dark-theme] .annoPin {
+  border-color: #1d1e24;
+}
+
+/* ── comment popup ─────────────────────────────────────────────────────── */
+
+.commentOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 12, 16, 0.4);
+}
+
+.commentPop {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(420px, 88vw);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #ffffff;
+  color: #1a1a1a;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.4);
+}
+
+body[data-ds-dark-theme] .commentPop {
+  background: #1d1e24;
+  color: #dcdce0;
+}
+
+.commentPopHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.commentPopBody {
+  font-size: 13px;
+  white-space: pre-wrap;
+  max-height: 40vh;
+  overflow: auto;
+}
+
+.commentPopActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ── floating selection toolbar ────────────────────────────────────────── */
+
+.selectionBar {
+  position: fixed;
+  /* Anchored above the selected text (top/left come from the selection rect). */
+  transform: translate(-50%, calc(-100% - 10px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  background: rgba(24, 25, 30, 0.96);
+  color: #e8e8ec;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+  z-index: 2000;
+  max-width: min(860px, 94vw);
+  /* The bar itself is a drag handle; inputs/buttons inside stay clickable. */
+  cursor: grab;
+  touch-action: none;
+}
+
+.selectionBarDragging {
+  cursor: grabbing;
+}
+
+.selQuote {
+  font-size: 12px;
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 260px;
+}
+
+.selExpand {
+  font-size: 14px;
+  opacity: 0.7;
+  letter-spacing: 1px;
+}
+
+.selDivider {
+  width: 1px;
+  height: 18px;
+  background: rgba(128, 128, 128, 0.35);
+  flex: 0 0 auto;
+}
+
+.hlColor {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.hlColor:hover {
+  transform: scale(1.15);
+}
+
+.hlColor:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.selToolBtn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.selToolBtn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.selToolBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.underlineGlyph {
+  text-decoration: underline;
+  font-weight: 700;
+}
+
+.commentGlyph {
+  font-size: 11px;
+  letter-spacing: -1px;
+}
+
+.aiGlyph {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.selBtn {
+  flex: 0 0 auto;
+  border: 0;
+  background: rgba(90, 130, 230, 0.9);
+  color: #ffffff;
+  cursor: pointer;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.selBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.selBtnDanger {
+  flex: 0 0 auto;
+  border: 0;
+  background: rgba(220, 80, 80, 0.9);
+  color: #ffffff;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.selBtnDanger:hover {
+  background: rgba(230, 70, 70, 1);
+}
+
+.selBtnDanger:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.selBtnGhost {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.selBtnGhost:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* ── selection comment input (inside the floating toolbar) ─────────────── */
+
+.annotInput {
+  flex: 1 1 auto;
+  min-width: 260px;
+  min-height: 42px;
+  resize: vertical;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-family: inherit;
+  background: transparent;
+  color: inherit;
+}
+
+/* ── notes panel ───────────────────────────────────────────────────────── */
+
+.notes {
+  flex: 0 0 auto;
+  max-height: 200px;
+  overflow: auto;
+  border-top: 1px solid rgba(128, 128, 128, 0.22);
+  padding: 8px 14px;
+}
+
+.notesTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 0;
+  margin-bottom: 8px;
+}
+
+.notesTitle:hover {
+  opacity: 0.85;
+}
+
+.notesCount {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.7;
+  background: rgba(128, 128, 128, 0.18);
+  border-radius: 10px;
+  padding: 0 7px;
+}
+
+.notesToggle {
+  margin-left: auto;
+  font-size: 14px;
+  opacity: 0.6;
+}
+
+.notesEmpty {
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.noteItem {
+  position: relative;
+  padding: 8px 10px;
+  border: 1px solid rgba(128, 128, 128, 0.18);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.noteItem:hover {
+  border-color: rgba(128, 128, 128, 0.4);
+  background: rgba(128, 128, 128, 0.06);
+}
+
+.notePage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.8;
+  margin-bottom: 2px;
+}
+
+.notePageNum {
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.noteQuote {
+  font-size: 12px;
+  opacity: 0.8;
+  margin: 2px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.noteComment {
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.noteDelete {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.noteDelete:hover {
+  background: rgba(128, 128, 128, 0.18);
+  opacity: 1;
+}
+
+/* ── ai popup dialog ───────────────────────────────────────────────────── */
+
+/* ── ai drawer dock (reading-friendly mode) ────────────────────────────────
+   The drawer replaces the dark overlay: the panel sits on the right edge of
+   the reader view, the PDF stays visible beside it, and the collapsed rail
+   keeps the entry point one click away. */
+
+.aiDock {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: #1a1a1a;
+  border-left: 1px solid rgba(128, 128, 128, 0.25);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18);
+  min-width: 30px;
+  max-width: 70%;
+  transition: width 0.18s ease;
+  overflow: hidden;
+}
+
+body[data-ds-dark-theme] .aiDock {
+  background: #1d1e24;
+  color: #dcdce0;
+  border-left-color: rgba(128, 128, 128, 0.35);
+}
+
+.aiDockHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+  flex: none;
+  white-space: nowrap;
+}
+
+.aiDockLabel {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.85;
+}
+
+.aiDockActions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+/* The dock body scrolls as one column; the inner dialog loses its own
+   centering/fixed sizing and fills the dock. */
+.aiDockBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.aiDialogDock {
+  flex: 1;
+  width: 100%;
+  max-height: none;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 10px 12px;
+}
+
+/* Collapsed state: only the head row stays; the whole content area hides. */
+.aiDock[data-ai-drawer='collapsed'] .aiDockBody {
+  display: none;
+}
+
+.aiDock[data-ai-drawer='collapsed'] .aiDockHead {
+  border-bottom: 0;
+}
+
+.aiDock[data-ai-drawer='collapsed'] .aiDockLabel {
+  opacity: 0.55;
+}
+
+.aiOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 12, 16, 0.5);
+}
+
+.aiDialog {
+  display: flex;
+  flex-direction: column;
+  /* Border-box keeps the defined width/height as the OUTER box: fullscreen's
+     width:100vw/height:100vh then fits the viewport exactly instead of
+     growing by the padding (which pushed the right/bottom edges off-screen). */
+  box-sizing: border-box;
+  gap: 10px;
+  width: min(680px, 92vw);
+  max-height: 84vh;
+  /* Vertical only: `overflow:auto` on BOTH axes made the native horizontal
+     scrollbar flash/stick whenever the model pickers stretched the content a
+     hair past the width, and a remembered size a hair short of the content
+     pinned an always-on vertical bar. Together they read as an ugly "border"
+     around the whole dialog. Clip horizontally, scroll vertically, and keep
+     the bar thin + overlay so it never forms a visible frame. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 128, 0.4) transparent;
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.4);
+  background: #ffffff;
+  color: #1a1a1a;
+}
+
+/* Chromium: make the dialog's scrollbar an unobtrusive thin overlay so it
+   never forms the "frame" the two native bars created. */
+.aiDialog::-webkit-scrollbar {
+  width: 8px;
+}
+.aiDialog::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.35);
+  border-radius: 8px;
+}
+.aiDialog::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+body[data-ds-dark-theme] .aiDialog {
+  background: #1d1e24;
+  color: #dcdce0;
+}
+
+.aiDialogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.aiTitle {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.aiClose {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.aiClose:hover {
+  background: rgba(128, 128, 128, 0.18);
+}
+
+.aiBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.aiSelect {
+  background: rgba(128, 128, 128, 0.08);
+  color: inherit;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  max-width: 220px;
+}
+
+/* Native dropdown list: force readable foreground/background in both themes. */
+.aiSelect option {
+  background: #ffffff;
+  color: #1a1a1a;
+}
+
+body[data-ds-dark-theme] .aiSelect {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #f0f0f4;
+}
+
+body[data-ds-dark-theme] .aiSelect option {
+  background: #26272e;
+  color: #f0f0f4;
+}
+
+.aiModeBtn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.aiModeBtn:hover {
+  background: rgba(128, 128, 128, 0.18);
+}
+
+body[data-ds-dark-theme] .aiModeBtn {
+  color: #e6e6ea;
+}
+
+.aiModeBtnActive {
+  background: rgba(80, 120, 220, 0.85);
+  color: #ffffff;
+}
+
+.aiQuote {
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 8px 10px;
+  border-left: 3px solid rgba(80, 120, 220, 0.85);
+  border-radius: 6px;
+  background: rgba(128, 128, 128, 0.07);
+  color: inherit;
+  user-select: none;
+  overflow: hidden;
+}
+
+body[data-ds-dark-theme] .aiQuote {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f0f0f4;
+}
+
+.aiScopeLabel {
+  font-size: 11px;
+  opacity: 0.9;
+  color: inherit;
+}
+
+body[data-ds-dark-theme] .aiScopeLabel {
+  color: #e2e2e8;
+  opacity: 1;
+}
+
+.aiScopeHint {
+  flex-basis: 100%;
+  font-size: 11px;
+  opacity: 0.85;
+  color: inherit;
+}
+
+body[data-ds-dark-theme] .aiScopeHint {
+  color: #d7d7de;
+  opacity: 1;
+}
+
+.aiPageInput {
+  width: 56px;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 12px;
+  background: rgba(128, 128, 128, 0.07);
+  color: inherit;
+}
+
+body[data-ds-dark-theme] .aiPageInput {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #f0f0f4;
+}
+
+.aiTemplateGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.aiTemplateBtn {
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 6px 4px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.aiTemplateBtn:hover {
+  border-color: rgba(128, 128, 128, 0.5);
+  background: rgba(128, 128, 128, 0.08);
+}
+
+.aiTemplateBtnActive {
+  border-color: rgba(80, 120, 220, 0.85);
+  background: rgba(80, 120, 220, 0.16);
+  color: inherit;
+}
+
+.aiQuestion {
+  width: 100%;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-family: inherit;
+  background: transparent;
+  color: inherit;
+}
+
+.aiOutput {
+  min-height: 56px;
+  max-height: 180px;
+  overflow: auto;
+  font-size: 13px;
+  white-space: pre-wrap;
+  border: 1px solid rgba(128, 128, 128, 0.18);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+/* When the output tool hint is collapsed — or the dialog is fullscreen — the
+   single-shot result should stretch to fill the freed / fullscreen space
+   instead of staying a fixed 180px slab. */
+.aiOutputFill {
+  flex: 1 1 0;
+  max-height: none;
+  min-height: 0;
+  overflow: auto;
+}
+
+.aiDialogFullscreen .aiOutputFill {
+  max-height: calc(100vh - 200px);
+}
+
+.aiOutputPlaceholder {
+  opacity: 0.5;
+}
+
+.aiRunBtn {
+  align-self: flex-end;
+  border: 0;
+  background: rgba(80, 120, 220, 0.9);
+  color: #ffffff;
+  cursor: pointer;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.aiRunBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.aiActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.aiCopyBtn {
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.aiCopyBtn:hover {
+  background: rgba(128, 128, 128, 0.18);
+}
+
+.aiCopyBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.aiStopBtn {
+  border: 1px solid rgba(208, 120, 120, 0.8);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.aiStopBtn:hover {
+  background: rgba(208, 120, 120, 0.15);
+}
+
+.aiRegenerateBtn {
+  border: 1px solid rgba(210, 170, 90, 0.85);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.aiRegenerateBtn:hover {
+  background: rgba(210, 170, 90, 0.18);
+}
+
+.aiStopped {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.aiError {
+  font-size: 12px;
+  color: #d07878;
+}
+
+/* ── AI conversation (multi-turn chat turns) ────────────────────────────── */
+
+.aiChat {
+  /* The conversation is a single scroll region that grows to fill the dialog
+     between the bars and the composer (instead of a fixed 260px slab): long
+     threads scroll together and the newest answer is never squeezed out by the
+     history. `min-height: 0` lets the flex child shrink so overflow scrolls
+     inside `.aiChat` rather than inflating the dialog. */
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 46vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px;
+  scrollbar-width: thin;
+}
+
+/* Session picker: one paper may hold several conversations, so the ask tab gets
+   a compact bar to switch / rename / create / delete them. */
+.aiSessionBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 2px 2px 6px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.15);
+  margin-bottom: 6px;
+}
+
+.aiSessionRename {
+  flex: 1 1 140px;
+  min-width: 100px;
+  padding: 2px 6px;
+  font-size: 12px;
+  border-radius: 4px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  background: transparent;
+  color: inherit;
+}
+
+.aiSessionCount {
+  font-size: 11px;
+  opacity: 0.6;
+  margin-left: auto;
+}
+
+.aiChatEmpty {
+  opacity: 0.5;
+  font-size: 12px;
+  padding: 8px 2px;
+}
+
+/* "已恢复 N 轮历史对话" — a resumed thread says so, so the user knows the
+   conversation came back from the long-term store instead of wondering why
+   there is already content in the dialog. */
+.aiRestored {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(80, 160, 120, 0.14);
+  border: 1px solid rgba(80, 160, 120, 0.3);
+}
+
+.aiRestoredDismiss {
+  flex: 0 0 auto;
+  border: none;
+  background: none;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0 2px;
+}
+
+.aiRestoredDismiss:hover {
+  opacity: 1;
+}
+
+/* Warning shown when the thread only reached the local mirror (the host
+   archive write failed) — a valued conversation must never look saved. */
+.aiStoreWarn {
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 4px 2px;
+  color: #b45309;
+}
+
+body[data-ds-dark-theme] .aiStoreWarn {
+  color: #fbbf24;
+}
+
+.aiTurn {
+  border: 1px solid rgba(128, 128, 128, 0.15);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: rgba(128, 128, 128, 0.05);
+}
+
+.aiTurnHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.aiTurnTag {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(80, 120, 220, 0.18);
+  color: inherit;
+  flex: 0 0 auto;
+}
+
+.aiTurnText {
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+.aiTurnCopy {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+  font-size: 11px;
+  padding: 0 2px;
+  flex: 0 0 auto;
+}
+
+.aiTurnCopy:hover {
+  opacity: 1;
+}
+
+.aiToolRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ── collapsible composer / tool bars ──────────────────────────────────── */
+
+/* The ask toolbar row: input grows, the collapse button sits on the right. */
+.aiComposerBox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aiComposerBox .aiQuestion {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.aiCollapseBtn {
+  flex: 0 0 auto;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.aiCollapseBtn:hover {
+  opacity: 1;
+  border-color: rgba(128, 128, 128, 0.6);
+}
+
+/* A single-row collapsed composer: one prominent expand button + a few
+   essential actions so the conversation keeps the remaining space. */
+.aiComposerBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.aiComposerBtn {
+  border: 1px dashed rgba(80, 120, 220, 0.6);
+  background: rgba(80, 120, 220, 0.1);
+  color: inherit;
+  cursor: pointer;
+  padding: 5px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.aiComposerBtn:hover {
+  background: rgba(80, 120, 220, 0.2);
+}
+
+.aiComposerBar .aiCopyBtn {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+/* Expanded single-shot output tools: hint + collapse. */
+.aiToolsBox {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* When a toolbar is collapsed the dialog should shrink to its content (the
+   fixed drag-resized height no longer applies) and the conversation / output
+   should take the freed space — otherwise the collapsed region just leaves a
+   background-colored hole and the window keeps its old size. */
+.aiDialogAuto {
+  height: auto !important;
+  min-height: 0;
+}
+
+.aiChatFill {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+}
+
+/* In fullscreen the dialog is exactly the viewport height; the collapsed
+   conversation must stretch to fill it (basis 0 + grow) so collapsing the
+   toolbar visibly uses the whole screen instead of leaving a fixed
+   max-height slab of background at the bottom. */
+.aiDialogFullscreen .aiChatFill {
+  max-height: calc(100vh - 200px);
+  min-height: 0;
+}
+
+.aiTurnStreaming {
+  border-style: dashed;
+  opacity: 0.85;
+}
+
+/* Waiting / retry progress inside a still-empty answer turn. Without it a slow
+   model (20-45s to first token, or a gateway retry) looks like a dead request. */
+.aiTurnWaiting {
+  display: block;
+  color: var(--dsh-text-secondary, #8a8f98);
+  font-size: 12px;
+  line-height: 1.6;
+  font-style: italic;
+}
+
+.aiTurnNote {
+  display: block;
+  margin-top: 4px;
+  color: var(--dsh-warning, #d9a441);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Reasoning models: the chain of thought is collapsible progress, never part
+   of the answer (it must never be copied as one). */
+.aiThinkingBox {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.aiThinkingToggle {
+  cursor: pointer;
+  color: var(--dsh-text-secondary, #8a8f98);
+  opacity: 0.75;
+  user-select: none;
+}
+
+.aiThinkingToggle:hover {
+  opacity: 1;
+}
+
+.aiThinkingText {
+  margin-top: 4px;
+  padding: 8px 10px;
+  max-height: 200px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-left: 2px solid var(--dsh-border, #3a3f46);
+  color: var(--dsh-text-secondary, #8a8f98);
+  line-height: 1.6;
+  font-size: 11.5px;
+}
+
+/* ── markdown stage ────────────────────────────────────────────────────── */
+
+.mdTitle {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mdDocument {
+  max-width: 860px;
+  width: 100%;
+  margin: 0 auto;
+  background: #ffffff;
+  color: #1c1c1e;
+  border-radius: 8px;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.2);
+  padding: 28px 36px;
+  font-size: 14px;
+  line-height: 1.75;
+  overflow-wrap: break-word;
+  user-select: text;
+}
+
+/* The paper card flips to the dark theme with the shell; the markdown body
+   inside inherits these colors and only adjusts accents in its own rules. */
+[data-ds-dark-theme] .mdDocument {
+  background: #18181c;
+  color: #e6e6e6;
+}
+
+/* ── shared markdown rendering (renderer for .md viewer + AI answers) ────── */
+
+.mdRenderBody {
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+
+/* Rendered answers live inside pre-wrap boxes; reset so markdown block layout
+   drives the flow instead of the raw source whitespace. */
+.aiOutputMd,
+.aiTurnMd {
+  white-space: normal;
+}
+
+.mdRenderBody :global(h1),
+.mdRenderBody :global(h2),
+.mdRenderBody :global(h3),
+.mdRenderBody :global(h4) {
+  margin: 1.1em 0 0.5em;
+  line-height: 1.3;
+}
+
+.mdRenderBody :global(h1) { font-size: 1.45em; border-bottom: 1px solid rgba(128, 128, 128, 0.25); padding-bottom: 0.3em; }
+.mdRenderBody :global(h2) { font-size: 1.25em; border-bottom: 1px solid rgba(128, 128, 128, 0.18); padding-bottom: 0.25em; }
+.mdRenderBody :global(h3) { font-size: 1.08em; }
+.mdRenderBody :global(h4) { font-size: 1em; }
+
+.mdRenderBody :global(p) { margin: 0.55em 0; }
+
+.mdRenderBody :global(ul),
+.mdRenderBody :global(ol) {
+  margin: 0.55em 0;
+  padding-left: 1.6em;
+}
+
+.mdRenderBody :global(li) { margin: 0.18em 0; }
+
+.mdRenderBody :global(blockquote) {
+  margin: 0.7em 0;
+  padding: 0.3em 1em;
+  border-left: 3px solid rgba(90, 130, 230, 0.6);
+  background: rgba(90, 130, 230, 0.06);
+}
+
+.mdRenderBody :global(code) {
+  padding: 0.12em 0.35em;
+  border-radius: 4px;
+  background: rgba(128, 128, 128, 0.14);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+
+.mdRenderBody :global(pre) {
+  margin: 0.7em 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(30, 30, 40, 0.07);
+  overflow-x: auto;
+  line-height: 1.45;
+}
+
+.mdRenderBody :global(pre code) {
+  background: transparent;
+  padding: 0;
+}
+
+.mdRenderBody :global(a) {
+  color: #3b6fd4;
+  text-decoration: none;
+}
+
+.mdRenderBody :global(a:hover) {
+  text-decoration: underline;
+}
+
+.mdRenderBody :global(hr) {
+  border: 0;
+  border-top: 1px solid rgba(128, 128, 128, 0.3);
+  margin: 1.1em 0;
+}
+
+.mdRenderBody :global(img) {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+/* GFM tables (block-level table + rows scroll together when too wide). */
+.mdRenderBody :global(table) {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.7em 0;
+  font-size: 0.95em;
+}
+
+.mdRenderBody :global(th),
+.mdRenderBody :global(td) {
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  padding: 4px 10px;
+  text-align: left;
+}
+
+.mdRenderBody :global(th) {
+  background: rgba(128, 128, 128, 0.12);
+  font-weight: 600;
+}
+
+/* KaTeX formulas: large displays get their own scroll, inline stays smooth. */
+.mdRenderBody :global(.katex-display) {
+  margin: 0.6em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+}
+
+.mdRenderBody :global(.katex) {
+  font-size: 1.05em;
+}
+
+.mdRenderBody :global(.katex-display > .katex) {
+  white-space: nowrap;
+}
+
+[data-ds-dark-theme] .mdRenderBody :global(a) {
+  color: #84a9f0;
+}
+
+[data-ds-dark-theme] .mdRenderBody :global(code) {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+[data-ds-dark-theme] .mdRenderBody :global(pre) {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+[data-ds-dark-theme] .mdRenderBody :global(th) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+[data-ds-dark-theme] .mdRenderBody :global(blockquote) {
+  border-left-color: rgba(120, 160, 250, 0.7);
+  background: rgba(120, 160, 250, 0.12);
+}
+
+.aiMdHint {
+  font-size: 11px;
+  opacity: 0.55;
+  margin-top: 4px;
+}
+
+.mdEditBody {
+  flex: 1 1 auto;
+  overflow: hidden;
+  padding: 14px;
+  display: flex;
+}
+
+.mdEditArea {
+  flex: 1 1 auto;
+  width: 100%;
+  resize: none;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  background: #ffffff;
+  color: #1c1c1e;
+  outline: none;
+}
+
+.mdEditArea:focus {
+  border-color: rgba(80, 120, 220, 0.7);
+}
+
+body[data-ds-dark-theme] .mdEditArea {
+  background: #18181c;
+  color: #e6e6e6;
+}
+
+/* ── outline panel ─────────────────────────────────────────────────────── */
+
+.outlinePanel {
+  /* Overlay relative to the stage (outside the scrolling body), clearing the
+     stage bar so the paging controls stay usable while the panel is open. */
+  position: absolute;
+  top: 42px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  background: rgba(12, 12, 16, 0.18);
+}
+
+.outlineBox {
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 92%);
+  height: 100%;
+  border-left: 1px solid rgba(128, 128, 128, 0.25);
+  background: #ffffff;
+  color: #1a1a1a;
+  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.18);
+}
+
+body[data-ds-dark-theme] .outlineBox {
+  background: #1d1e24;
+  color: #dcdce0;
+}
+
+.outlineHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.18);
+}
+
+.outlineBody {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 6px 4px;
+}
+
+.outlineRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.outlineRow:hover {
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.outlineRow:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.outlinePage {
+  flex: 0 0 auto;
+  font-size: 11px;
+  opacity: 0.55;
+  font-variant-numeric: tabular-nums;
+}
+
+.treeMenuBtnDummy {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.treeMenuBtnDummy:hover {
+  background: rgba(128, 128, 128, 0.18);
+}
+
+/* ── full-text search panel ────────────────────────────────────────────── */
+
+.searchPanel {
+  position: absolute;
+  inset: 42px 8px 8px 8px;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  background: rgba(12, 12, 16, 0.12);
+}
+
+.searchBox {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, 94%);
+  max-height: 70%;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1a1a1a;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+body[data-ds-dark-theme] .searchBox {
+  background: #232329;
+  color: #e6e6e6;
+}
+
+.searchHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.18);
+}
+
+.searchInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  background: rgba(128, 128, 128, 0.07);
+  color: inherit;
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: rgba(80, 120, 220, 0.7);
+}
+
+.searchRunBtn {
+  flex: 0 0 auto;
+  border: 0;
+  background: rgba(80, 120, 220, 0.9);
+  color: #ffffff;
+  cursor: pointer;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.searchRunBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.searchResultCount {
+  padding: 8px 14px 0;
+  font-size: 11.5px;
+  opacity: 0.7;
+}
+
+.searchResults {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 6px 10px 12px;
+}
+
+.searchResultItem {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid rgba(128, 128, 128, 0.18);
+  border-radius: 8px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+
+.searchResultItem:hover {
+  border-color: rgba(80, 120, 220, 0.6);
+  background: rgba(80, 120, 220, 0.08);
+}
+
+.searchResultPage {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.7;
+  margin-bottom: 2px;
+}
+
+.searchResultItem mark {
+  background: rgba(255, 213, 79, 0.55);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+body[data-ds-dark-theme] .searchResultItem mark {
+  background: rgba(255, 200, 60, 0.3);
+}
+
+.searchResultText {
+  line-height: 1.5;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+
+/* search results count + previous/next navigation row */
+
+.searchCountRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 14px;
+}
+
+.searchNav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
+}
+
+.searchPosition {
+  font-size: 11px;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+  padding-right: 2px;
+}
+
+.searchNavBtn {
+  flex: 0 0 auto;
+  min-width: 24px;
+  height: 22px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.searchNavBtn:hover {
+  background: rgba(80, 120, 220, 0.16);
+}
+
+/* the currently focused search result */
+
+.searchResultItemActive {
+  border-color: rgba(255, 190, 80, 0.9) !important;
+  background: rgba(255, 200, 90, 0.15);
+}
+
+body[data-ds-dark-theme] .searchResultItemActive {
+  background: rgba(255, 200, 90, 0.12);
+}
+
+/* outline auto-extraction badge */
+
+.outlineAutoTag {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  font-weight: 400;
+  opacity: 0.75;
+  background: rgba(90, 130, 230, 0.16);
+  border: 1px solid rgba(90, 130, 230, 0.4);
+  border-radius: 10px;
+  padding: 0 8px;
+}
+/* ── drag-box region recognition (OCR) ─────────────────────────────────── */
+
+.stageBodySelecting {
+  cursor: crosshair;
+  user-select: none;
+}
+
+.boxOverlay {
+  position: absolute;
+  pointer-events: none;
+  border: 2px dashed rgba(90, 140, 255, 0.9);
+  background: rgba(90, 140, 255, 0.12);
+  z-index: 3;
+}
+
+.ocrGlyph {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ocrBoxHint {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.ocrPreview {
+  margin: 6px 0;
+  max-height: 140px;
+  overflow: auto;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.ocrPreview img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.ocrResult {
+  margin-top: 8px;
+  border-top: 1px solid rgba(128, 128, 128, 0.2);
+  padding-top: 8px;
+}
+
+.ocrResultHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.ocrResultBody {
+  max-height: 300px;
+  overflow: auto;
+  font-size: 13px;
+}
+
+/* ── dialog sizing: drag-move + drag-resize handle + fullscreen ──────────── */
+
+/* The popup is a fixed element centered on its own (the overlay no longer
+   needs flex centering). A user drag re-pins it via inline left/top and
+   transform:none (see useDialogSizing), which is why the translate centering
+   lives here rather than on the overlay. */
+.aiDialog {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+}
+
+/* The header doubles as the drag handle: grab cursor, no text selection while
+   dragging, and pointer events not hijacked by touch scrolling. Interactive
+   children (buttons / selects) keep their own cursor — useDialogSizing ignores
+   pointer-downs that start inside them. */
+.aiHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.aiDialogHeader {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.aiDialogHeader:active {
+  cursor: grabbing;
+}
+
+.aiDialogFullscreen {
+  /* 100% (not 100vw/100vh) so the box matches the overlay's inset:0 box
+     exactly, including when a scrollbar is present. */
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none;
+  border-radius: 0;
+  left: 0 !important;
+  top: 0 !important;
+  transform: none !important;
+  margin: 0 !important;
+  cursor: default;
+}
+
+.aiDialogFullscreen .aiResize {
+  display: none;
+}
+
+.aiResize {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 15px;
+  height: 15px;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.aiResize::before {
+  content: '';
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid rgba(128, 128, 128, 0.55);
+  border-bottom: 2px solid rgba(128, 128, 128, 0.55);
+}
+
+/* ── whole-library content search (tree header) ──────────────────────────── */
+
+.searchLib {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.22);
+}
+
+.searchLibRow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.searchLibInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  background: rgba(128, 128, 128, 0.08);
+  color: inherit;
+}
+
+.searchLibInput:focus {
+  outline: none;
+  border-color: rgba(90, 140, 255, 0.8);
+}
+
+.searchLibBtn {
+  flex: 0 0 auto;
+  border: 1px solid rgba(90, 130, 230, 0.7);
+  background: rgba(90, 130, 230, 0.16);
+  color: inherit;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.searchLibBtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.searchLibAiRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.searchLibProgress {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.searchLibError {
+  font-size: 11px;
+  color: #d07878;
+}
+
+.searchLibEmpty {
+  font-size: 12px;
+  opacity: 0.65;
+  padding: 6px 2px;
+}
+
+.searchLibResults {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  overflow: auto;
+  padding: 2px;
+}
+
+.searchLibHit {
+  text-align: left;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 8px;
+  background: rgba(128, 128, 128, 0.06);
+  color: inherit;
+  padding: 6px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+}
+
+.searchLibHit:hover {
+  background: rgba(90, 130, 230, 0.18);
+  border-color: rgba(90, 130, 230, 0.55);
+}
+
+.searchLibHitHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.searchLibBadge {
+  flex: 0 0 auto;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(90, 130, 230, 0.2);
+}
+
+.searchLibTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.searchLibAiTag {
+  flex: 0 0 auto;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(130, 90, 230, 0.25);
+}
+
+.searchLibNote {
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.searchLibSummary {
+  font-size: 11px;
+  opacity: 0.6;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.searchLibSnippet {
+  font-size: 11px;
+  opacity: 0.85;
+  background: rgba(128, 128, 128, 0.08);
+  border-radius: 4px;
+  padding: 3px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── find & download papers panel ────────────────────────────────────────── */
+
+.recommendDialog {
+  width: min(820px, 94vw);
+  min-height: 420px;
+  /* Single scroll axis: the dialog itself rolls, so the config block ABOVE
+     the candidates and the candidate list BELOW it flow in the same gutter
+     instead of the list being squeezed into a fixed leftover slab. */
+  overflow-y: auto;
+}
+
+/* Once candidates are listed, give the dialog a generous fixed height so the
+   whole config+results column rolls smoothly; fullscreen (100vh) and a
+   user-resized dialog override it. Before any results exist the dialog stays
+   content-sized. The cap is viewport-relative (86vh) so a high-resolution
+   screen at 100% scaling gets a tall list too — a hard 760px cap used to leave
+   more than a third of such a screen unused. */
+.recommendDialog:has(.recommendResults) {
+  height: min(86vh, 1100px);
+}
+
+/* The candidate list sits in the same scroll flow as the config (no nested
+   inner scrolling): it grows to its full content height and the dialog's own
+   scrollbar carries the reader through it. */
+.recommendDialog > .recommendResults {
+  flex: none;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+.recommendDialog > :not(.recommendResults):not(.aiResize) {
+  flex: 0 0 auto;
+}
+
+/* Fullscreen: let the results column use the whole freed height so browsing
+   a long list feels spacious, not pinned to a short slab at the top. */
+.aiDialogFullscreen.recommendDialog {
+  overflow-y: auto;
+}
+.aiDialogFullscreen .recommendResults {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.recommendQuery {
+  width: 100%;
+  min-height: 64px;
+  resize: vertical;
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  background: rgba(128, 128, 128, 0.08);
+  color: inherit;
+}
+
+.recommendCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.recommendAdvanced {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.recommendProgress {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.recommendEmpty {
+  font-size: 12px;
+  opacity: 0.65;
+  padding: 6px 2px;
+}
+
+.recommendResults {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  padding: 2px;
+}
+
+.recommendItem {
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 8px;
+  background: rgba(128, 128, 128, 0.05);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.recommendItemHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.recommendItemTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.recommendItemScore {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: #3b6fd4;
+}
+
+[data-ds-dark-theme] .recommendItemScore {
+  color: #84a9f0;
+}
+
+.recommendItemMeta {
+  font-size: 11px;
+  opacity: 0.65;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recommendItemReason {
+  font-size: 12px;
+  background: rgba(90, 130, 230, 0.08);
+  border-left: 3px solid rgba(90, 130, 230, 0.5);
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+/* Fit verdict chip on a result card (high / medium / low). */
+.recommendVerdict {
+  flex: 0 0 auto;
+  font-size: 10px;
+  line-height: 1.6;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.recommendVerdictHigh {
+  color: #1a7f4b;
+  border-color: rgba(26, 127, 75, 0.45);
+  background: rgba(26, 127, 75, 0.12);
+}
+
+.recommendVerdictMedium {
+  color: #9a6b00;
+  border-color: rgba(154, 107, 0, 0.45);
+  background: rgba(154, 107, 0, 0.12);
+}
+
+.recommendVerdictLow {
+  color: #9a3b3b;
+  border-color: rgba(154, 59, 59, 0.4);
+  background: rgba(154, 59, 59, 0.1);
+}
+
+/* Small caption in front of the per-card overview / fit text. */
+.recommendFieldLabel {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  opacity: 0.6;
+}
+
+.recommendSummary {
+  font-size: 12px;
+  line-height: 1.55;
+  background: rgba(128, 128, 128, 0.08);
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+
+/* The original (English) abstract, revealed per card on demand. */
+.recommendAbstract {
+  font-size: 11px;
+  line-height: 1.55;
+  opacity: 0.8;
+  border-left: 3px solid rgba(128, 128, 128, 0.35);
+  padding: 3px 8px;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.recommendSkipped {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.recommendOpen {
+  font-size: 12px;
+  color: #3b6fd4;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+[data-ds-dark-theme] .recommendOpen {
+  color: #84a9f0;
+}
+
+.recommendOpen:hover {
+  text-decoration: underline;
+}
+
+.recommendPhrases {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-family: inherit;
+  background: rgba(128, 128, 128, 0.08);
+  color: inherit;
+}
+
+.recommendSearched {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(90, 130, 230, 0.1);
+  border-left: 3px solid rgba(90, 130, 230, 0.5);
+  overflow-wrap: anywhere;
+}
+
+.recommendStats {
+  font-size: 12px;
+  opacity: 0.75;
+  padding: 4px 10px 0;
+}
+
+.recommendWarn {
+  color: #d98a2b;
+}
+
+.recommendItemSelected {
+  border-color: rgba(90, 130, 230, 0.75);
+  box-shadow: 0 0 0 1px rgba(90, 130, 230, 0.45);
+  background: rgba(90, 130, 230, 0.09);
+}
+
+/* The exact paper a 'precise' query is anchored on — visually promoted so the
+   user instantly sees their cited target, not just nearest neighbours. */
+/* ─── clue lookup (“I already know the paper”) ──────────────────────────── */
+
+/* Mode switch at the top of the panel: the two entry points answer different
+   questions and are deliberately NOT stacked as “search + an extra box”, which
+   read as though the lookup belonged to the search session underneath it. */
+.recommendModeBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+  flex-wrap: wrap;
+}
+
+.recommendModeTab {
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  background: transparent;
+  color: inherit;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.recommendModeTabActive {
+  border-color: rgba(90, 160, 240, 0.9);
+  background: rgba(90, 160, 240, 0.14);
+  font-weight: 600;
+}
+
+.recommendModeHint {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.lookupBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px dashed rgba(128, 128, 128, 0.5);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: rgba(128, 128, 128, 0.04);
+}
+
+.lookupInput {
+  width: 100%;
+  min-height: 46px;
+  resize: vertical;
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 13px;
+  font-family: inherit;
+  background: rgba(128, 128, 128, 0.08);
+  color: inherit;
+}
+
+/* The live “what the box understood” line: this is the whole trust story of
+   the feature, so it sits directly under the input, not in a tooltip. */
+.lookupParsed {
+  font-size: 12px;
+  opacity: 0.75;
+  line-height: 1.5;
+}
+
+.lookupParsedChip {
+  display: inline-block;
+  margin: 0 4px 2px 0;
+  padding: 1px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(90, 160, 240, 0.6);
+  color: #2a5f9a;
+  font-weight: 600;
+}
+
+body[data-ds-dark-theme] .lookupParsedChip {
+  color: #8fbdf0;
+}
+
+.lookupFieldRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lookupField {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 160px;
+  min-width: 140px;
+  font-size: 12px;
+}
+
+.lookupFieldLabel {
+  opacity: 0.7;
+}
+
+.lookupFieldInput {
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-family: inherit;
+  background: rgba(128, 128, 128, 0.08);
+  color: inherit;
+}
+
+.lookupMeta {
+  font-size: 12px;
+  opacity: 0.8;
+  line-height: 1.6;
+}
+
+.lookupWarn {
+  font-size: 12px;
+  color: #b8563a;
+}
+
+body[data-ds-dark-theme] .lookupWarn {
+  color: #e0a08a;
+}
+
+/* The matched-by evidence line: quieter than the AI fit reason because it is
+   a fact about the query, not an opinion about the paper. */
+.lookupEvidence {
+  font-size: 12px;
+  opacity: 0.85;
+  margin: 2px 0 0;
+}
+
+.recommendItemTarget {
+  border-color: rgba(70, 200, 120, 0.8);
+  box-shadow: 0 0 0 1px rgba(70, 200, 120, 0.5);
+  background: rgba(70, 200, 120, 0.08);
+}
+
+.recommendTargetBadge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #1e7a4a;
+  border: 1px solid rgba(70, 200, 120, 0.7);
+  border-radius: 5px;
+  padding: 1px 7px;
+  white-space: nowrap;
+}
+
+body[data-ds-dark-theme] .recommendTargetBadge {
+  color: #7ce0a8;
+}
+
+/* “Already in the library” badge: informational, deliberately quieter than the
+   target badge so it never competes with the fit verdict. */
+.recommendInLibraryBadge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #3a5f8a;
+  border: 1px solid rgba(110, 160, 220, 0.7);
+  border-radius: 5px;
+  padding: 1px 7px;
+  white-space: nowrap;
+}
+
+body[data-ds-dark-theme] .recommendInLibraryBadge {
+  color: #9cc4ee;
+}
+
+/* Precise mode, step 1 target card — "here is the exact paper" panel. */
+.recommendTargetCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid rgba(70, 200, 120, 0.35);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: rgba(70, 200, 120, 0.06);
+}
+
+.recommendTargetCardTitle {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+/* Precise mode step section dividers (step 2 analyse / step 3 neighbours). */
+.recommendStepTitle {
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 4px;
+  opacity: 0.85;
+}
+
+/* The markdown analysis region inside the target card. */
+.recommendAnalysis {
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 8px;
+  padding: 8px 10px;
+  max-height: 340px;
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Transient instruction shown while the user performs the browser click. */
+.recommendInstHint {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(90, 130, 230, 0.1);
+  border-left: 3px solid rgba(90, 130, 230, 0.5);
+}
+
+.recommendTargetPaper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ── notes-by-article overview panel ─────────────────────────────────────── */
+
+.notesDialog {
+  width: min(720px, 94vw);
+}
+
+.notesStats {
+  font-size: 12px;
+  opacity: 0.7;
+  padding: 2px 2px 6px;
+}
+
+.notesBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 520px;
+  overflow: auto;
+  padding: 2px;
+}
+
+.notesGroup {
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  border-radius: 8px;
+  background: rgba(128, 128, 128, 0.05);
+  padding: 6px 8px;
+}
+
+.notesArticle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px 0;
+  border-radius: 6px;
+}
+
+.notesArticle:hover {
+  text-decoration: underline;
+}
+
+.notesArticleName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notesRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 0 2px 10px;
+  border-radius: 6px;
+}
+
+.notesRow:hover {
+  background: rgba(90, 130, 230, 0.12);
+}
+
+.notesCaret {
+  flex: 0 0 auto;
+  opacity: 0.6;
+  font-size: 10px;
+}
+
+.notesRowName {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notesRowPath {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  opacity: 0.55;
+  text-align: right;
+}
+
+.notesOrphanHead {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.75;
+  padding: 2px 0;
+}
+
+/* ── reading statistics panel ────────────────────────────────────────────── */
+
+.statsDialog {
+  width: min(640px, 94vw);
+}
+
+.statsBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 2px;
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.statsCell {
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.05);
+  padding: 10px;
+  text-align: center;
+}
+
+.statsValue {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.statsLabel {
+  font-size: 11px;
+  opacity: 0.65;
+  margin-top: 2px;
+}
+
+.statsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.statsSectionTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.statsSub {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.65;
+}
+
+.statsBarTrack {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(128, 128, 128, 0.18);
+  overflow: hidden;
+}
+
+.statsBarDone {
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #4c8bd8, #7fd08a);
+  transition: width 0.3s ease;
+}
+
+.statsLegend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.statsTopic {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.statsTopicName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statsTopicCount {
+  flex: 0 0 auto;
+  font-weight: 600;
+  color: #3b6fd4;
+}
+
+[data-ds-dark-theme] .statsTopicCount {
+  color: #84a9f0;
+}
+
+/* ── compare view (A: 多论文对比) ───────────────────────────────────────── */
+
+.compareBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 6px 8px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.16);
+  font-size: 12px;
+}
+
+.compareCount {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.compareGoBtn {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.treeBadgeCompare {
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: rgba(90, 140, 230, 0.25);
+  color: #2f5fb0;
+}
+
+[data-ds-dark-theme] .treeBadgeCompare {
+  color: #9db9f2;
+}
+
+.compareDialog {
+  min-width: 700px;
+}
+
+.compareColumns {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.columnsWrap {
+  overflow-x: auto;
+  padding: 4px 2px;
+}
+
+.compareCol {
+  flex: 1 1 0;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.compareColHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.16);
+  font-size: 12px;
+}
+
+.compareColTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.compareColBody {
+  flex: 1 1 auto;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px;
+  background: rgba(120, 120, 130, 0.08);
+}
+
+.compareTable {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: auto;
+}
+
+.compareDimRow {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.compareDimLabel {
+  flex: 0 0 64px;
+  font-size: 12px;
+  font-weight: 600;
+  padding-top: 6px;
+  opacity: 0.9;
+}
+
+.compareCell {
+  flex: 1 1 0;
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.compareCellInput {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  resize: vertical;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 6px 8px;
+  font-family: inherit;
+}
+
+.compareCellInput:focus {
+  outline: none;
+  border-color: rgba(90, 130, 230, 0.6);
+}
+
+/* ── references panel (B) ────────────────────────────────────────────────── */
+
+.referencesDialog {
+  min-width: 560px;
+}
+
+.refsBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  padding: 2px;
+}
+
+/* Faint notice that the list came from the no-heading fallback heuristic. */
+.refsFallbackHint {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(217, 138, 43, 0.12);
+  border-left: 3px solid rgba(217, 138, 43, 0.55);
+}
+
+/* Result tally above the filtered list. */
+.refsCount {
+  font-size: 12px;
+  opacity: 0.7;
+  padding: 0 2px;
+}
+
+.refsItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.refsItemMeta {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  opacity: 0.75;
+  flex-wrap: wrap;
+}
+
+.refsIndex {
+  font-weight: 700;
+}
+
+.refsVenue {
+  font-style: italic;
+}
+
+.refsItemTitle {
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+/* In-library cited-by rows are clickable buttons (open the citing PDF). */
+.citedLibItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 8px;
+  font-size: 12px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.citedLibItem:hover {
+  background: rgba(128, 128, 128, 0.12);
+  border-color: rgba(90, 130, 230, 0.6);
+}
+
+/* The online cited-by section header. */
+.citedOnlineHead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ── knowledge base panel (C) ─────────────────────────────────────────────── */
+
+.knowledgeDialog {
+  min-width: 620px;
+}
+
+.kbStats {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.kbGenerated {
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #3f7a45;
+}
+
+[data-ds-dark-theme] .kbGenerated {
+  color: #8fce9a;
+}
+
+.kbAnswer {
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 0 4px 6px;
+  font-size: 12px;
+}
+
+.kbArticles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: auto;
+  padding: 2px;
+}
+
+.kbArticle {
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.kbArticleHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+}
+
+.kbArticleToggle {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
+  padding: 4px 0;
+}
+
+.kbArticleTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.kbArticleCount {
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.kbArticleBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 10px 10px;
+}
+
+.kbNote {
+  border-left: 2px solid rgba(90, 130, 230, 0.4);
+  padding-left: 8px;
+}
+
+.kbNoteName {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.7;
+  margin-bottom: 4px;
+}
+
+.kbNoteContent {
+  font-size: 12px;
+}
+
+/* ── glossary (D) ─────────────────────────────────────────────────────────── */
+
+.termGlyph {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.glossaryOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  padding-top: 12vh;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.glossaryPop {
+  width: min(560px, 92vw);
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  background: var(--dsh-reader-pop-bg, canvas);
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+}
+
+.glossaryMatches,
+.glossaryAdd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.glossaryMatch {
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.glossaryMatchHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.glossaryTerm {
+  flex: 1 1 auto;
+  font-weight: 600;
+}
+
+.glossaryDef {
+  line-height: 1.5;
+  opacity: 0.9;
+}
+
+.glossaryAliases {
+  font-size: 11px;
+  opacity: 0.6;
+  margin-top: 4px;
+}
+
+.glossaryField {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.glossaryInput {
+  flex: 1 1 auto;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+
+.glossaryTextarea {
+  width: 100%;
+  min-height: 56px;
+  resize: vertical;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 6px 8px;
+  font-family: inherit;
+}
+
+.glossaryActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.glossaryNotice {
+  color: #3f7a45;
+}
+
+[data-ds-dark-theme] .glossaryNotice {
+  color: #8fce9a;
+}
+
+.glossaryDialog {
+  min-width: 520px;
+}
+
+.glossaryCount {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.glossaryAddRow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.glossaryList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: auto;
+}
+
+.glossaryItem {
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 8px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.glossaryItemHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.glossaryItemActions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.glossaryEditBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ── citation graph (F) ───────────────────────────────────────────────────── */
+
+.citationsDialog {
+  min-width: 620px;
+}
+
+.citeStats {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  padding: 4px 6px;
+}
+
+.citeCanvasWrap {
+  overflow: auto;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 8px;
+  margin: 0 4px 6px;
+}
+
+.citeSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.citeEdge {
+  stroke: rgba(130, 140, 200, 0.45);
+  stroke-width: 1.2;
+}
+
+.citeNode {
+  cursor: pointer;
+}
+
+.citeNodeCircle {
+  fill: rgba(90, 130, 230, 0.18);
+  stroke: #4c8bd8;
+  stroke-width: 1.5;
+}
+
+[data-ds-dark-theme] .citeNodeCircle {
+  stroke: #84a9f0;
+}
+
+.citeNodeGlyph {
+  font-size: 10px;
+  font-weight: 700;
+  fill: #2f5fb0;
+}
+
+[data-ds-dark-theme] .citeNodeGlyph {
+  fill: #dbe6ff;
+}
+
+.citeNodeLabel {
+  font-size: 10px;
+  fill: currentColor;
+  opacity: 0.85;
+}
+
+.citeEdgeList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+  max-height: 180px;
+  padding: 2px 6px 8px;
+}
+
+.citeEdgeRow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+
+.citeEdgeRow:hover {
+  background: rgba(128, 128, 128, 0.15);
+}
+
+.citeEdgeSrc {
+  opacity: 0.8;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.citeEdgeArrow {
+  color: #4c8bd8;
+  font-weight: 700;
+}
+
+.citeEdgeDst {
+  font-weight: 600;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── backlog queue + readtime badge (G / H) ──────────────────────────────── */
+
+.readtimeBadge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(90, 140, 230, 0.2);
+  color: #2f5fb0;
+  white-space: nowrap;
+}
+
+[data-ds-dark-theme] .readtimeBadge {
+  color: #9db9f2;
+}
+
+.treeBadgeBacklog {
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: rgba(210, 150, 60, 0.22);
+  color: #b07e2f;
+}
+
+[data-ds-dark-theme] .treeBadgeBacklog {
+  color: #e0bc7a;
+}
+
+.backlogDialog {
+  min-width: 520px;
+}
+
+.backlogList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: auto;
+  padding: 2px;
+}
+
+.backlogItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.backlogItemMain {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.backlogItemName {
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.backlogItemName:hover {
+  color: #4c8bd8;
+}
+
+.backlogItemRel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.55;
+  font-size: 11px;
+}
+
+.backlogItemActions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.statsGridSmall {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.statsCellSmall {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border-radius: 8px;
+  background: rgba(128, 128, 128, 0.08);
+}
+
+/* ── Tools-panel card (pluginHub.item) ─────────────────────────────────── */
+
+.hubCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  border-radius: var(--dsw-radius-lg, 16px);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hubCard:hover {
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.hubCard[data-active='true'] {
+  border-color: rgba(128, 128, 128, 0.42);
+  background: rgba(128, 128, 128, 0.16);
+}
+
+.hubCardIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.hubCardTitle {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hubCardDesc {
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0.6;
+}
+
+/* ── research map panel (领域追溯) ────────────────────────────────────────── */
+
+.mapDialog {
+  width: min(900px, 94vw);
+}
+
+.mapBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 2px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.mapError {
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+  background: rgba(212, 76, 76, 0.12);
+  color: #b4451f;
+}
+
+.mapNotice {
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+  background: rgba(76, 139, 216, 0.12);
+  color: #3b6fd4;
+}
+
+/* timeline: label | weekly bars | total */
+.mapTimeline {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mapTimelineRow {
+  display: grid;
+  grid-template-columns: 150px 1fr 48px;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+}
+
+.mapAnchorLabel {
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+.mapBars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 100%;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.22);
+}
+
+.mapBarSlot {
+  flex: 1 1 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.mapBarFill {
+  width: 100%;
+  border-radius: 2px 2px 0 0;
+  min-height: 0;
+  transition: height 0.25s ease;
+}
+
+.mapAnchorTotal {
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+  opacity: 0.8;
+}
+
+.mapAxisRow {
+  display: grid;
+  grid-template-columns: 150px 1fr 48px;
+  gap: 8px;
+  font-size: 10px;
+  opacity: 0.55;
+}
+
+.mapAxisTick {
+  flex: 1 1 0;
+  text-align: center;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* leaderboard / migration tables */
+.mapTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.mapTable th {
+  font-weight: 600;
+  opacity: 0.6;
+  text-align: right;
+  padding: 3px 6px;
+}
+
+.mapRow {
+  cursor: pointer;
+  border-top: 1px solid rgba(128, 128, 128, 0.14);
+}
+
+.mapRow:hover {
+  background: rgba(128, 128, 128, 0.07);
+}
+
+.mapRowActive {
+  background: rgba(76, 139, 216, 0.12);
+}
+
+.mapQuestionCell {
+  text-align: left;
+  padding: 6px;
+  line-height: 1.45;
+}
+
+.mapAnchorTag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  background: rgba(128, 128, 128, 0.16);
+  opacity: 0.8;
+  vertical-align: middle;
+}
+
+.mapNum {
+  text-align: right;
+  padding: 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mapIdleCell {
+  text-align: right;
+  padding: 6px;
+  white-space: nowrap;
+}
+
+.mapIdle {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(212, 131, 76, 0.16);
+  color: #b4702f;
+}
+
+.mapActive {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(76, 176, 139, 0.16);
+  color: #2f8a6a;
+}
+
+.mapUp {
+  color: #2f8a6a;
+  font-weight: 600;
+}
+
+.mapDown {
+  color: #b4451f;
+  font-weight: 600;
+}
+
+.mapStance {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  background: rgba(128, 128, 128, 0.16);
+  opacity: 0.8;
+}
+
+/* tagging form */
+.mapForm {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.mapSelect,
+.mapInput {
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  background: transparent;
+  color: inherit;
+  min-width: 0;
+}
+
+.mapSelect {
+  max-width: 260px;
+}
+
+.mapInput {
+  flex: 1 1 220px;
+}
+
+/* ── suggestion strip (non-modal, bottom of the reader) ──────────────────── */
+
+.suggestBar {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  width: min(420px, calc(100% - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(28, 32, 40, 0.96);
+  color: #e8ecf2;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+  font-size: 12px;
+}
+
+.suggestHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.suggestTitle {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.suggestSelect {
+  font-size: 11px;
+  padding: 2px 4px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: transparent;
+  color: inherit;
+}
+
+.suggestRows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.suggestRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.suggestRow:hover:not(:disabled) {
+  background: rgba(96, 160, 240, 0.22);
+  border-color: rgba(96, 160, 240, 0.5);
+}
+
+.suggestRow:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.suggestScore {
+  flex: 0 0 auto;
+  min-width: 22px;
+  text-align: center;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.suggestText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.suggestFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  opacity: 0.85;
+}

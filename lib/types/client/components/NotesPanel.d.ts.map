@@ -1,0 +1,1 @@
+{"version":3,"file":"NotesPanel.d.ts","sourceRoot":"","sources":["../../../../src/client/components/NotesPanel.tsx"],"names":[],"mappings":"AAAA;;;;;GAKG;AAGH,OAAO,KAAK,EAAE,YAAY,EAAE,MAAM,aAAa,CAAA;AAI/C,MAAM,WAAW,eAAe;IAC9B,KAAK,EAAE,YAAY,CAAA;CACpB;AAED,iFAAiF;AACjF,wBAAgB,UAAU,CAAC,EAAE,KAAK,EAAE,EAAE,eAAe,GAAG,GAAG,CAAC,OAAO,CAsClE"}
